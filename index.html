@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Test de Nutrición</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Test Nutrición">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b5d63">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+/* VOICE: tranquila y de estudio; IDEA: una ficha de examen por pantalla;
+   PICTURE: la propia pregunta con opciones grandes para el dedo;
+   COLOUR/TYPE: papel blanco, tinta, verde azulado; fuentes del sistema (funciona sin conexión);
+   LAYOUT: barra superior, ficha centrada, navegación abajo. */
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#0f1517);--card:light-dark(#ffffff,#172024);--ink:light-dark(#17191c,#e8eeee);--mute:light-dark(#5d656b,#9eabaf);--rule:light-dark(#e2e4e1,#28363b);--teal:light-dark(#0b5d63,#5cc2c8);--tealbg:light-dark(#e4f1f0,#123332);--red:light-dark(#b3261e,#ff8f86);--redbg:light-dark(#fcebe9,#3b1c1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,.serif{font-family:"Iowan Old Style","Palatino","Georgia",serif;font-weight:700;line-height:1.15;margin:0;text-wrap:balance}
+button{font:inherit;color:inherit;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{min-height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding:10px max(3vw,14px)}
+.top .row{max-width:880px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.top h1{font-size:20px;flex:1 1 auto}
+.pill{border:1px solid var(--rule);background:var(--card);border-radius:12px;padding:8px 14px;min-height:44px;cursor:pointer;font-size:15px;white-space:nowrap}
+.pill.main{background:var(--teal);color:#fff;border-color:var(--teal)}
+.prog{max-width:880px;margin:8px auto 0;display:flex;gap:12px;align-items:center;font-size:14px;color:var(--mute)}
+.prog .track{flex:1;height:6px;background:var(--rule);border-radius:9px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:var(--teal);transition:width .3s}
+</style>
+<div class="app">
+<header class="top">
+  <div class="row">
+    <h1>Test de Nutrición</h1>
+    <button class="pill" id="btnIdx">Índice</button>
+    <button class="pill" id="modo">Modo examen</button>
+    <button class="pill" id="btnFs">Pantalla completa</button>
+    <button class="pill" id="btnMenu" aria-label="Más opciones">Más</button>
+  </div>
+  <div class="prog"><span id="prog">0/50 respondidas</span><span class="track"><i id="bar"></i></span></div>
+</header>
+
+<style>
+main{flex:1;padding:clamp(16px,3vw,36px) max(3vw,14px)}
+.card{max-width:880px;margin:0 auto;background:var(--card);border:1px solid var(--rule);border-radius:20px;padding:clamp(20px,4vw,40px)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:baseline;margin-bottom:10px}
+.meta .serif{font-size:24px}
+.meta small{font-size:15px;color:var(--mute)}
+.tag{font-size:13px;border:1px solid var(--teal);color:var(--teal);border-radius:99px;padding:1px 10px}
+.enun{font-size:clamp(19px,2.4vw,23px);line-height:1.45;margin:6px 0 22px}
+.opts{display:grid;gap:12px}
+.opt{display:flex;gap:14px;align-items:flex-start;text-align:left;width:100%;min-height:60px;padding:14px 16px;border:1.5px solid var(--rule);border-radius:14px;background:var(--bg);cursor:pointer;font-size:18px;line-height:1.4}
+.opt .l{flex:none;width:32px;height:32px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;font-weight:700;font-size:15px}
+.opt.sel{border-color:var(--teal);background:var(--tealbg)}.opt.sel .l{background:var(--teal);border-color:var(--teal);color:#fff}
+.opt.ok{border-color:var(--teal);background:var(--tealbg)}.opt.ok .l{background:var(--teal);border-color:var(--teal);color:#fff}
+.opt.ko{border-color:var(--red);background:var(--redbg)}.opt.ko .l{background:var(--red);border-color:var(--red);color:#fff}
+.locked .opt{cursor:default}
+.exp{margin-top:18px;padding:14px 16px;border-radius:12px;border-left:4px solid var(--teal);background:var(--tealbg);font-size:17px}
+.exp.bad{border-left-color:var(--red);background:var(--redbg)}
+.filtro{display:block;max-width:880px;margin:0 auto 12px;width:100%;text-align:center;border:1px dashed var(--red);color:var(--red);background:none;border-radius:12px;padding:10px;min-height:44px;cursor:pointer;font-size:15px}
+.nav{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--rule);padding:12px max(3vw,14px) calc(12px + env(safe-area-inset-bottom))}
+.nav .row{max-width:880px;margin:0 auto;display:flex;justify-content:space-between;gap:12px}
+.nav button{min-width:140px;min-height:52px;font-size:17px}
+.nav button:disabled{opacity:.4}
+.hint{text-align:center;font-size:13px;color:var(--mute);margin-top:10px}
+</style>
+<main>
+  <button class="filtro" id="filtro" hidden>Estás viendo solo fallos y preguntas en blanco · Ver todas</button>
+  <article class="card" id="card" aria-live="polite">
+    <div class="meta"><span class="serif" id="pos">Pregunta 1 de 50</span><small id="blq"></small><span class="tag" id="calc" hidden>Cálculo</span></div>
+    <p class="enun" id="enun">Cargando…</p>
+    <div class="opts" id="opts"></div>
+    <div class="exp" id="exp" hidden></div>
+  </article>
+  <p class="hint">Tus respuestas se guardan solas en este dispositivo. Desliza a los lados para cambiar de pregunta.</p>
+</main>
+<nav class="nav"><div class="row"><button class="pill" id="prev">Anterior</button><button class="pill main" id="next">Siguiente</button></div></nav>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;background:rgba(10,15,17,.45);display:grid;place-items:center;padding:20px}
+.ov[hidden]{display:none}
+.dlg{background:var(--card);color:var(--ink);border-radius:20px;padding:24px;width:min(640px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.dlg h2{font-size:26px;margin-bottom:8px}
+.dlg p{margin:8px 0;color:var(--mute)}
+.dlg .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;justify-content:flex-end}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:8px;margin-top:12px}
+.cell{min-height:56px;border:1.5px solid var(--rule);border-radius:12px;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:13px;line-height:1.1}
+.cell b{font-size:16px}.cell.ans{border-color:var(--teal)}.cell.good{background:var(--tealbg);border-color:var(--teal)}.cell.bad{background:var(--redbg);border-color:var(--red)}.cell.blank{opacity:.55}.cell.cur{outline:3px solid var(--ink);outline-offset:1px}
+.menu{display:grid;gap:10px;margin-top:10px}.menu .pill{text-align:left;font-size:17px;min-height:52px}
+.menu .danger{color:var(--red);border-color:var(--red)}
+textarea,input[type=text]{width:100%;font:16px/1.4 ui-monospace,Menlo,monospace;padding:12px;border:1.5px solid var(--rule);border-radius:12px;background:var(--bg);color:var(--ink)}
+textarea{min-height:110px;word-break:break-all}
+.pal{font-weight:700;color:var(--red);letter-spacing:.04em}
+.nota{font-family:"Iowan Old Style","Palatino","Georgia",serif;font-size:64px;font-weight:700;color:var(--teal);line-height:1}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:16px 0}
+.nums b{display:block;font-size:28px}.nums span{font-size:14px;color:var(--mute)}
+.bl .r{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:15px;margin:8px 0}
+.bl i{display:block;height:12px;border-radius:6px;background:var(--rule);overflow:hidden}.bl u{display:block;height:100%;background:var(--teal)}
+.bl span:last-child{text-align:right}
+.aviso{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));z-index:30;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-size:16px;max-width:min(92vw,560px);box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.aviso[hidden]{display:none}
+.aviso button{margin-left:10px;background:none;border:1.5px solid currentColor;color:inherit;border-radius:10px;padding:6px 12px;min-height:40px}
+@media(max-width:600px){.top h1{flex-basis:100%}.nav button{min-width:0;flex:1}.bl .r{grid-template-columns:minmax(0,1fr) 3.5em}.bl .r i{grid-column:1/-1;order:3}}
+</style>
+<div class="ov" id="ovIdx" hidden role="dialog" aria-modal="true" aria-label="Índice de preguntas"><div class="dlg">
+  <h2>Índice</h2><p>Toca un número para ir a esa pregunta. Verde: acierto · rojo: fallo (cuando ya está corregida).</p>
+  <div class="grid" id="grid"></div>
+  <div class="acts"><button class="pill" data-close>Cerrar</button></div>
+</div></div>
+
+<div class="ov" id="ovMenu" hidden role="dialog" aria-modal="true" aria-label="Más opciones"><div class="dlg">
+  <h2>Más opciones</h2>
+  <div class="menu">
+    <button class="pill" id="btnRes" hidden>Ver el resultado</button>
+    <button class="pill" id="btnCopia">Copia de seguridad de mis respuestas</button>
+    <button class="pill" id="btnRecup" hidden>Recuperar las respuestas borradas</button>
+    <button class="pill danger" id="btnReset">Reiniciar el test…</button>
+  </div>
+  <div class="acts"><button class="pill" data-close>Cerrar</button></div>
+</div></div>
+
+<div class="ov" id="ovCopia" hidden role="dialog" aria-modal="true" aria-label="Copia de seguridad"><div class="dlg">
+  <h2>Copia de seguridad</h2>
+  <p>Tus respuestas ya se guardan solas. Este código es un extra: cópialo en Notas y podrás recuperarlas aunque se borren los datos del navegador o cambies de dispositivo.</p>
+  <textarea id="codigo" readonly></textarea>
+  <div class="acts"><button class="pill main" id="copiar">Copiar código</button></div>
+  <p style="margin-top:18px">¿Tienes un código guardado? Pégalo aquí para restaurarlo:</p>
+  <textarea id="codigoIn" placeholder="Pega aquí tu código"></textarea>
+  <div class="acts"><button class="pill" data-close>Cerrar</button><button class="pill" id="importar">Restaurar…</button></div>
+</div></div>
+
+<div class="ov" id="ovConf" hidden role="dialog" aria-modal="true" aria-labelledby="cfTit"><div class="dlg">
+  <h2 id="cfTit">Reiniciar el test</h2>
+  <p id="cfTxt"></p>
+  <p>Para confirmar, escribe <span class="pal" id="cfPal">BORRAR</span>:</p>
+  <input type="text" id="cfIn" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <div class="acts"><button class="pill" data-close>Cancelar</button><button class="pill main" id="cfOk" disabled>Confirmar</button></div>
+</div></div>
+
+<div class="ov" id="ovFin" hidden role="dialog" aria-modal="true" aria-label="Corregir el examen"><div class="dlg">
+  <h2>¿Corregir el examen?</h2><p id="finTxt"></p>
+  <div class="acts"><button class="pill" data-close>Seguir respondiendo</button><button class="pill main" id="corregir">Corregir</button></div>
+</div></div>
+
+<div class="ov" id="ovRes" hidden role="dialog" aria-modal="true" aria-label="Resultado"><div class="dlg">
+  <h2>Resultado</h2>
+  <div class="nota" id="resNota">0</div><p>sobre 10, sin penalización</p>
+  <div class="nums" id="resNums"></div>
+  <div class="bl" id="resBl"></div>
+  <div class="acts"><button class="pill" id="verTodo">Repasar todas</button><button class="pill main" id="verKo">Repasar fallos</button></div>
+</div></div>
+
+<div class="ov" id="ovFs" hidden role="dialog" aria-modal="true" aria-label="Pantalla completa"><div class="dlg">
+  <h2>Pantalla completa</h2>
+  <p>Este navegador no permite activar la pantalla completa desde la página. En el iPad, la mejor opción es instalarla:</p>
+  <p><b>Safari → botón Compartir → “Añadir a pantalla de inicio”.</b> Al abrirla desde el icono, se verá a pantalla completa y sin barras, y las respuestas se seguirán guardando.</p>
+  <div class="acts"><button class="pill main" data-close>Entendido</button></div>
+</div></div>
+
+<div class="aviso" id="aviso" hidden role="status"></div>
+
+<script>
+/* En cada pregunta, la opción correcta es siempre la primera del array (o[0]).
+   La página baraja el orden de forma fija para cada pregunta, así que la respuesta
+   no está siempre en la misma letra y el orden no cambia al recargar. */
+const PREGUNTAS = [
+/* ---------- BLOQUE 1 ---------- */
+{id:"b1-01",b:1,tema:"Conceptos básicos",t:"¿Cuál de estos procesos forma parte de la nutrición (involuntaria) y no de la alimentación?",o:["Transportar por la sangre los nutrientes absorbidos","Elegir qué comprar en el mercado","Cocinar unas verduras","Decidir el menú según las costumbres familiares"],e:"La alimentación es voluntaria (elegir → comprar → preparar → comer). La nutrición es involuntaria (digerir → absorber → transportar → utilizar)."},
+{id:"b1-02",b:1,tema:"Conceptos básicos",t:"¿Cuánta energía aporta cada macronutriente?",o:["HC 4 kcal/g, proteínas 4 kcal/g, lípidos 9 kcal/g","HC 9 kcal/g, proteínas 4 kcal/g, lípidos 4 kcal/g","HC 4 kcal/g, proteínas 9 kcal/g, lípidos 9 kcal/g","Todos aportan 4 kcal/g"],e:"Los lípidos aportan más del doble de energía por gramo (9 kcal) que los hidratos de carbono y las proteínas (4 kcal)."},
+{id:"b1-03",b:1,tema:"Conceptos básicos",t:"¿Cuál es el componente más grande del gasto energético total de un adulto?",o:["El metabolismo basal (≈ 60‑70 %)","La actividad física (≈ 60‑70 %)","El efecto térmico de los alimentos (≈ 40 %)","La regulación de la temperatura en verano"],e:"Metabolismo basal ≈ 60‑70 %, actividad física ≈ 15‑30 % y efecto térmico de los alimentos ≈ 5‑10 %."},
+{id:"b1-04",b:1,tema:"Hidratos de carbono",t:"¿Dónde se almacena el glucógeno?",o:["En el hígado y en el músculo","En el tejido adiposo","En el cerebro","En el páncreas"],e:"El glucógeno es el polisacárido de reserva de la glucosa, y se guarda sobre todo en el hígado y en el músculo."},
+{id:"b1-05",b:1,tema:"Hidratos de carbono",t:"Un paciente tiene diarrea. Según tus apuntes, ¿qué tipo de fibra se recomienda?",o:["Fibra soluble, porque forma geles y es fermentable","Fibra insoluble, porque aumenta el volumen fecal","Ningún tipo de fibra tiene efecto sobre las heces","Solo fibra procedente del salvado de trigo"],e:"Fibra soluble para la diarrea; fibra insoluble para el estreñimiento."},
+{id:"b1-06",b:1,tema:"Hidratos de carbono",t:"¿Cuál es el mecanismo principal de la diabetes mellitus tipo 2?",o:["Los tejidos son resistentes a la acción de la insulina","El páncreas no produce insulina desde la infancia","Falta glucógeno en el músculo","Se absorbe demasiada fibra"],e:"En la DM2 predomina la resistencia a la insulina. En la DM1, el páncreas no produce suficiente insulina."},
+{id:"b1-07",b:1,tema:"Seminario: alimentos procesados",t:"¿Cuál de estos alimentos pertenece al grupo 4 de la clasificación NOVA (ultraprocesados)?",o:["Bollería industrial con una lista larga de aditivos","Pan de horno tradicional","Aceite de oliva","Lentejas secas"],e:"Grupo 1: lentejas secas (mínimamente procesados). Grupo 2: aceite (ingredientes culinarios procesados). Grupo 3: pan tradicional (procesados). Grupo 4: ultraprocesados, formulaciones industriales con aditivos."},
+{id:"b1-08",b:1,tema:"Seminario: alimentos procesados",t:"¿Cuál es una limitación del Nutri‑Score?",o:["No informa del grado de procesamiento del alimento","No tiene en cuenta el azúcar","Solo puede aplicarse a frutas y verduras","Clasifica los alimentos en procesados y ultraprocesados"],e:"El Nutri‑Score valora el perfil nutricional para comparar productos de una misma categoría. Un ultraprocesado puede tener buena nota, por eso conviene combinarlo con la clasificación NOVA."},
+{id:"b1-09",b:1,tema:"Lípidos",t:"¿Cuál de estos ácidos grasos es esencial?",o:["Ácido linoleico (omega‑6)","Ácido oleico (omega‑9)","Ácido palmítico","Ácido esteárico"],e:"Los esenciales son el linoleico (ω‑6, C18:2) y el α‑linolénico (ω‑3, C18:3): no podemos sintetizarlos. El oleico es monoinsaturado y no es esencial."},
+{id:"b1-10",b:1,tema:"Lípidos",t:"¿Qué función tienen las lipoproteínas HDL?",o:["Transportar el colesterol de los tejidos al hígado","Transportar el colesterol del hígado a los tejidos","Transportar las vitaminas hidrosolubles","Almacenar triglicéridos en el tejido adiposo"],e:"Las HDL llevan el colesterol de los tejidos al hígado, lo que contribuye a reducir las LDL en sangre. Las LDL hacen el camino contrario: del hígado a los tejidos."},
+{id:"b1-11",b:1,tema:"Lípidos",t:"En una dieta equilibrada, ¿qué porcentaje del valor calórico total deberían aportar los lípidos?",o:["25‑30 %","5‑10 %","50‑60 %","70‑80 %"],e:"Según tus apuntes, los lípidos deberían aportar un 25‑30 % del VCT."},
+{id:"b1-12",b:1,tema:"Vitaminas",t:"¿Qué afirmación sobre las vitaminas liposolubles es correcta?",o:["Son la A, D, E y K; necesitan grasa y bilis para absorberse y pueden acumularse y ser tóxicas","Son la B y la C; se eliminan por la orina","No se almacenan, por eso hay que tomarlas cada día","No necesitan grasa para absorberse"],e:"Las liposolubles (A, D, E, K) forman micelas con grasa y ácidos biliares, y se almacenan en el hígado y el tejido adiposo. Hay riesgo de toxicidad, sobre todo con la A (hepática) y la D (calcificación)."},
+{id:"b1-13",b:1,tema:"Vitaminas",t:"¿El déficit de qué vitamina produce escorbuto (hemorragias, fragilidad capilar, alteración del tejido conectivo)?",o:["Vitamina C","Vitamina B1","Vitamina D","Vitamina K"],e:"La vitamina C es necesaria para sintetizar colágeno. El déficit de B1 produce beriberi, y el de D, raquitismo u osteomalacia."},
+{id:"b1-14",b:1,tema:"Vitaminas",t:"¿Qué necesita la vitamina B12 para absorberse?",o:["Unirse al factor intrínseco y absorberse en el íleon","Unirse a la bilis y absorberse en el colon","Nada: la que fabrican las bacterias del colon se absorbe directamente","Unirse a la transferrina en el estómago"],e:"La B12 se libera de las proteínas con el HCl y la pepsina, se une al factor intrínseco y se absorbe en el íleon. Los IBP (como el omeprazol) y las dietas veganas aumentan el riesgo de déficit."},
+{id:"b1-15",b:1,tema:"Vitaminas",t:"¿Qué hace falta para que la vitamina D3 se convierta en la forma activa (calcitriol)?",o:["Una hidroxilación en el hígado y otra en el riñón","Solo exponerse al sol","Unirse al factor intrínseco","Una hidroxilación en el páncreas"],e:"La D3 (colecalciferol) no es activa: se hidroxila primero en el hígado y después en el riñón (regulado por la PTH) para convertirse en calcitriol."},
+{id:"b1-16",b:1,tema:"Minerales",t:"¿Qué aumenta la absorción del hierro no hemo de un plato de lentejas?",o:["Tomar a la vez un alimento rico en vitamina C, como el pimiento o la naranja","Tomar té durante la comida","Añadir salvado de trigo","Tomar un vaso de leche con la comida"],e:"La vitamina C y la fructosa aumentan la absorción del hierro. Los taninos (té), los fitatos, los oxalatos, la fibra y el calcio la disminuyen."},
+{id:"b1-17",b:1,tema:"Proteínas",t:"¿Cuál es el aminoácido limitante de los cereales?",o:["Lisina","Metionina","Triptófano","Leucina"],e:"Los cereales son pobres en lisina y las legumbres en metionina. El aminoácido limitante es el esencial que está en menor cantidad, y marca la calidad proteica."},
+{id:"b1-18",b:1,tema:"Proteínas",t:"¿Qué enzima activa el tripsinógeno en el duodeno?",o:["La enteropeptidasa","La pepsina","El HCl","La amilasa pancreática"],e:"La enteropeptidasa convierte el tripsinógeno en tripsina, que activa el resto de proenzimas pancreáticos. En el estómago, el HCl activa el pepsinógeno a pepsina."},
+{id:"b1-19",b:1,tema:"Proteínas",calc:1,t:"¿Cuál es el requerimiento proteico de una mujer embarazada de 55 kg? (0,8 g/kg/día + 10 g/día durante el embarazo)",o:["54 g/día","44 g/día","59 g/día","64 g/día"],e:"0,8 × 55 = 44 g; 44 + 10 = 54 g/día. En la lactancia se sumarían 15 g/día durante los primeros 6 meses."},
+{id:"b1-20",b:1,tema:"Proteínas",t:"¿En qué situación esperas un balance nitrogenado negativo?",o:["Paciente con grandes quemaduras","Embarazo","Crecimiento infantil","Buena recuperación después de una cirugía"],e:"Balance negativo: desnutrición, quemaduras, infecciones y catabolismo. Balance positivo: crecimiento, embarazo y recuperación posquirúrgica."},
+
+/* ---------- BLOQUE 2 ---------- */
+{id:"b2-01",b:2,tema:"Leche y derivados",t:"Según tus apuntes, ¿cuál es la vitamina menos abundante en la leche?",o:["Vitamina C","Vitamina B2 (riboflavina)","Vitamina A","Vitamina D"],e:"La leche destaca por su riboflavina (B2), su calcio y su fósforo; la vitamina C es la menos abundante."},
+{id:"b2-02",b:2,tema:"Leche y derivados",t:"¿Qué tratamiento térmico alarga la conservación de la leche manteniendo prácticamente todas sus propiedades nutricionales?",o:["UHT (135‑150 °C durante 1‑2 segundos)","Esterilización (más de 100 °C durante 25‑30 minutos)","Pasteurización (65‑80 °C), que dura meses fuera de la nevera","Hervirla varias veces en casa"],e:"El UHT conserva las propiedades. La esterilización desnaturaliza proteínas (menos valor nutritivo). La leche pasteurizada es fresca: dura unas 72 h a 2‑8 °C."},
+{id:"b2-03",b:2,tema:"Leche y derivados",t:"Según tus apuntes, ¿qué derivado lácteo se elabora sin fermentación?",o:["La cuajada","El yogur","El kéfir","La leche acidificada con un inóculo fermentativo"],e:"Tus apuntes dicen que en la cuajada no hay fermentación. El yogur se fermenta con L. bulgaricus y S. thermophilus, y el kéfir con un hongo."},
+{id:"b2-04",b:2,tema:"Huevos",t:"¿Qué indica un huevo con un código que empieza por 0 (p. ej., 0ES…)?",o:["Producción ecológica","Gallinas camperas","Gallinas criadas en el suelo","Gallinas criadas en jaula"],e:"Primer dígito: 0 ecológica, 1 camperas, 2 suelo, 3 jaula. Después va el país (ES = España) y los códigos de provincia, municipio y explotación."},
+{id:"b2-05",b:2,tema:"Huevos",t:"¿Qué pasa con la avidina de la clara cuando el huevo se cocina?",o:["Se destruye con el calor (~70 °C), y deja de bloquear la biotina","Se activa con el calor y aumenta el colesterol","Se transforma en vitamina C","No cambia: por eso conviene comer el huevo crudo"],e:"La avidina es una antivitamina que se une a la biotina (B8); el calor la inactiva. También mejora la seguridad alimentaria."},
+{id:"b2-06",b:2,tema:"Pescado",t:"¿Cuál de estos pescados es azul (graso)?",o:["Sardina","Merluza","Bacalao","Rape"],e:"Azules: sardina, anchoa, atún, salmón (aguas superficiales, más grasa). Blancos: merluza, bacalao, rape (aguas profundas, poca grasa)."},
+{id:"b2-07",b:2,tema:"Carnes",t:"¿Cuál de estas carnes es magra (5‑15 % de lípidos)?",o:["Conejo","Pato","Embutido","Oca"],e:"Magras: ternera, caballo, conejo, pollo. Extragrasas (más del 30 %): embutidos, pato, oca."},
+{id:"b2-08",b:2,tema:"Fruta",t:"¿Qué fruta es oleaginosa?",o:["Aguacate","Naranja","Manzana","Uva"],e:"Oleaginosas: aguacate, coco, aceitunas (poca agua y mucha grasa saludable). Naranja = ácida; manzana = semiácida; uva = dulce."},
+{id:"b2-09",b:2,tema:"Fruta",t:"¿Cuál es la recomendación de consumo de fruta?",o:["Al menos 3 raciones al día (~400 g), preferiblemente fresca y entera","1 ración a la semana","Sustituir la fruta por zumos naturales","Solo fruta en almíbar, porque conserva la fibra"],e:"Al menos 3 raciones diarias, variadas y de temporada. El zumo no sustituye a la fruta entera: pierde la fibra y tiene un índice glucémico mayor."},
+{id:"b2-10",b:2,tema:"Legumbres",t:"¿Qué recomiendan tus apuntes sobre el consumo de legumbres?",o:["Al menos 3‑4 raciones por semana (1 ración = 80 g en crudo = 200 g cocido)","1 ración al mes","Evitarlas por los gases","Solo combinadas con arroz en el mismo plato"],e:"La recomendación es de 240‑320 g/semana, y los adultos toman menos de 10 g/día. No hace falta combinarlas con cereales en el mismo plato: la complementación de aminoácidos se da a lo largo del día."},
+{id:"b2-11",b:2,tema:"Legumbres",t:"Si unas legumbres le producen gases, ¿qué es lo más recomendable?",o:["Dejarlas en remojo 6‑12 horas y cocerlas bien","Eliminarlas definitivamente de la dieta","Comerlas crudas","Tomarlas siempre con bebidas con gas"],e:"El remojo, una buena cocción, la germinación y la fermentación reducen los compuestos que causan flatulencia."},
+{id:"b2-12",b:2,tema:"Cereales",t:"¿Qué parte del grano de cereal concentra la mayoría de vitaminas, minerales y ácidos grasos?",o:["El germen","El endospermo","El salvado (pericarpio)","El almidón"],e:"El germen tiene vitaminas, minerales y ácidos grasos; el endospermo, la reserva de almidón; el salvado, la fibra y los minerales. Un cereal integral conserva las tres partes."},
+{id:"b2-13",b:2,tema:"Frutos secos",t:"¿Cuál es la ración recomendada de frutos secos?",o:["Unos 25 g al día, sin cáscara","Unos 250 g al día","Una vez al año","Unos 100 g en cada comida"],e:"Son muy energéticos, ricos en grasas insaturadas (ω‑3 y ω‑6), vitamina E y fibra."},
+{id:"b2-14",b:2,tema:"Alimentación equilibrada",t:"En el plato equilibrado de la comida y la cena, ¿qué proporción ocupan las verduras y hortalizas?",o:["La mitad del plato (50 %)","Una cuarta parte (25 %)","Un 20 %","Un 80 %"],e:"50 % verduras y hortalizas, 30 % cereales y tubérculos, 20 % alimentos proteicos. Postre: fruta o lácteo."},
+{id:"b2-15",b:2,tema:"Alimentación equilibrada",t:"Según tus apuntes, ¿cuál es el único alimento completo por sí solo?",o:["La leche materna","La leche de vaca entera","El huevo","Las legumbres"],e:"Como ningún otro alimento es completo, hay que seguir una alimentación suficiente y variada."},
+
+/* ---------- BLOQUE 3 ---------- */
+{id:"b3-01",b:3,tema:"Alimentación hospitalaria",t:"¿Qué parte de la demanda alimentaria de un hospital corresponde a la nutrición oral?",o:["Alrededor del 90 %","Alrededor del 50 %","Alrededor del 10 %","Alrededor del 2 %"],e:"90 % oral y 10 % artificial (8 % enteral y 2 % parenteral). La vía oral es siempre la primera opción."},
+{id:"b3-02",b:3,tema:"Dietas hospitalarias",t:"Según el manual, ¿cómo deben designarse las dietas hospitalarias?",o:["Por su composición en nutrientes, alimentos u otras características","Por la enfermedad a la que van dirigidas","Por su textura","Con el nombre del médico que las prescribe"],e:"No se nombran por la patología ni por la textura. La textura o el “sin sal” son características que se pueden aplicar a cualquier dieta. Los códigos de dieta reducen los errores de prescripción."},
+{id:"b3-03",b:3,tema:"Dietas hospitalarias",t:"¿Cuál es la primera fase de la dieta progresiva después de una cirugía?",o:["Dieta líquida: agua y líquidos claros; no cubre las necesidades nutritivas","Dieta de fácil digestión","Dieta semisólida con proteicos triturados","Dieta básica"],e:"Orden: líquida → semilíquida → semisólida → fácil digestión → básica o terapéutica."},
+{id:"b3-04",b:3,tema:"Dietas hospitalarias",t:"¿Qué dieta está indicada en un paciente con riesgo cardiovascular?",o:["Controlada en grasas: máximo 30 % del VCT, con un mínimo de saturadas, colesterol y trans","Hiperproteica","Muy baja en residuo","De progresión calórica"],e:"La baja en grasas (máximo 20 %) es para pancreatitis, colestasis o hepatopatías. La muy baja en grasas con TCM, para el quilotórax."},
+{id:"b3-05",b:3,tema:"Dietas hospitalarias",t:"Un paciente tiene neutropenia de grado IV después de un trasplante de progenitores hematopoyéticos. ¿Qué dieta está indicada?",o:["Dieta de baja carga bacteriana","Dieta sin gluten","Dieta pobre en cobre","Dieta rica en fibra"],e:"La dieta de baja carga bacteriana excluye los alimentos que pueden contener patógenos y extrema la higiene para evitar infecciones en pacientes inmunodeprimidos."},
+{id:"b3-06",b:3,tema:"Texturas y disfagia",t:"Un paciente tiene disfagia a los líquidos, pero tolera bien los sólidos. ¿Qué textura está indicada?",o:["Fácil deglución: sin líquidos ni dobles texturas, y con los líquidos espesados","Triturada","Fácil masticación","Dieta líquida"],e:"La fácil deglución corresponde a la disfagia de fase 1. La triturada se indica en dificultades sin disfagia."},
+{id:"b3-07",b:3,tema:"Texturas y disfagia",t:"¿Qué signo indica una alteración de la SEGURIDAD de la deglución?",o:["Tos o cambio de la voz durante la ingesta","Residuos de comida en la boca","Deglución fraccionada","Mal sello labial"],e:"Seguridad = tragar sin riesgo de aspiración (tos, cambio de voz, desaturación). Eficacia = cubrir necesidades e hidratarse (sello labial, residuos, deglución fraccionada)."},
+{id:"b3-08",b:3,tema:"Texturas y disfagia",t:"¿Cuál es la prueba de referencia (gold standard) para valorar la disfagia?",o:["La videofluoroscopia","El test del agua","El MECV‑V","La analítica de albúmina"],e:"La videofluoroscopia valora la seguridad y la eficacia en todas las fases. El MECV‑V es un método clínico de cribado (5‑10‑20 ml en líquido, néctar y pudin)."},
+{id:"b3-09",b:3,tema:"Texturas y disfagia",t:"¿Qué medida es correcta al dar de comer a un paciente con disfagia?",o:["Colocarlo sentado, con la cabeza ligeramente hacia delante, y dar cantidades pequeñas con cuchara","Extenderle la cabeza hacia atrás","Darle de comer tumbado","Darle grandes sorbos de agua para ayudar a tragar"],e:"También hay que asegurarse de que está despierto y responde a órdenes, y darle la comida justo delante de él."},
+{id:"b3-10",b:3,tema:"Desnutrición y soporte",t:"¿Cómo debe hacerse el cribado nutricional en el hospital?",o:["A todos los pacientes, en las primeras 24‑48 h del ingreso, reevaluando cada semana con escalas validadas (MUST, NRS‑2002, MNA)","Solo a los pacientes que se ven delgados","Solo en el momento del alta","Solo si lo pide la familia"],e:"Secuencia: cribado → valoración → indicaciones → seguimiento. La desnutrición hospitalaria afecta a un 30‑50 % de los pacientes en España."},
+{id:"b3-11",b:3,tema:"Desnutrición y soporte",t:"Un paciente cubre menos del 50 % de sus requerimientos pese al consejo dietético y los suplementos. Tiene el intestino funcionante y se prevé que la situación dure unas 3 semanas. ¿Qué está indicado?",o:["Nutrición enteral por sonda nasogástrica","Gastrostomía endoscópica (PEG)","Nutrición parenteral total","Seguir solo con el consejo dietético"],e:"Si cubre menos del 50 %, NE por sonda: SNG o SNY si dura menos de 4‑6 semanas, gastrostomía si dura más. La parenteral se usa solo si la NE no es posible o es insuficiente."},
+{id:"b3-12",b:3,tema:"Desnutrición y soporte",t:"¿Qué medida previene la broncoaspiración durante la nutrición enteral?",o:["Mantener el cabecero de la cama incorporado a 30‑45°","Mantener al paciente en decúbito supino","Aumentar la velocidad de infusión","Retirar la comprobación del residuo gástrico"],e:"También hay que comprobar el residuo gástrico y la longitud externa de la sonda. El decúbito supino es un factor de riesgo."},
+{id:"b3-13",b:3,tema:"Desnutrición y soporte",t:"¿Qué caracteriza el síndrome de realimentación?",o:["Al reintroducir HC rápidamente, la insulina hace entrar el fósforo, el potasio y el magnesio en las células, y se retienen sodio y agua","Un exceso de vitamina C en sangre","Una diarrea por exceso de fibra","Una broncoaspiración por la posición de la sonda"],e:"Es potencialmente grave y su factor de riesgo es la malnutrición crónica (anorexia, alcoholismo). Se previene empezando con un 70‑80 % de los requerimientos y aumentando poco a poco."},
+{id:"b3-14",b:3,tema:"Diabetes",calc:1,t:"Dieta de 2.000 kcal con el 50 % del VCT en hidratos de carbono. ¿Cuántas raciones de HC al día son? (1 ración = 10 g de HC; 1 g = 4 kcal)",o:["25 raciones","50 raciones","100 raciones","10 raciones"],e:"50 % de 2.000 = 1.000 kcal; 1.000/4 = 250 g de HC; 250/10 = 25 raciones."},
+{id:"b3-15",b:3,tema:"Nutrición y cáncer",calc:1,t:"Un paciente oncológico ha pasado de 70 kg a 65 kg en 3 meses (supervivencia esperada de más de un año). Según la clasificación de Fearon, ¿en qué fase está?",o:["Caquexia (pérdida de más del 5 %)","Precaquexia (pérdida de menos del 5 %)","Caquexia refractaria","Estado nutricional normal"],e:"(70 − 65)/70 ≈ 7,1 % → más del 5 % → caquexia. La refractaria implica una supervivencia esperada de menos de 3 meses."}
+];
+
+</script>
+<script>
+/* =====================================================================
+   PERSISTENCIA + PATRÓN PROXY DE PROTECCIÓN
+   ---------------------------------------------------------------------
+   · Interfaz común (Sujeto): load() · save(estado) · reset(token) · replace(estado, token)
+   · Sujeto real: RepositorioLocal → guarda en localStorage y además hace
+     una copia espejo en IndexedDB (dos almacenes independientes).
+   · Proxy de protección: RepositorioProtegido → tiene la misma interfaz,
+     pero las operaciones destructivas (reset, replace) solo se delegan al
+     sujeto real si se presenta un token válido emitido por el GuardiaReinicio
+     (un solo uso, caduca en 60 s, se obtiene tras una confirmación explícita).
+   · El sujeto real queda encerrado en un closure: el resto de la app
+     solo ve el proxy, así que ningún otro botón ni error puede borrar datos.
+   · Antes de borrar, el proxy guarda una copia (papelera) para poder deshacer.
+   ===================================================================== */
+const CLAVE = "test-nutricion-completo-v1";
+
+function idb(){
+  return new Promise((ok, ko) => {
+    if (!("indexedDB" in window)) return ko(new Error("sin IndexedDB"));
+    const r = indexedDB.open("test-nutricion", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("kv");
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => ko(r.error);
+  });
+}
+async function idbGet(k){ try{ const db = await idb(); return await new Promise(ok => { const q = db.transaction("kv").objectStore("kv").get(k); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null); }); } catch(e){ return null; } }
+async function idbSet(k, v){ try{ const db = await idb(); await new Promise(ok => { const tx = db.transaction("kv", "readwrite"); tx.objectStore("kv").put(v, k); tx.oncomplete = ok; tx.onerror = ok; }); } catch(e){} }
+function lsGet(k){ try{ return localStorage.getItem(k); } catch(e){ return null; } }
+function lsSet(k, v){ try{ localStorage.setItem(k, v); return true; } catch(e){ return false; } }
+function parse(t){ try{ const o = typeof t === "string" ? JSON.parse(t) : t; return o && typeof o === "object" && o.answers ? o : null; } catch(e){ return null; } }
+
+function estadoVacio(){ return { v:1, answers:{}, mode:"exam", graded:false, current:0, onlyKo:false, updatedAt:0 }; }
+
+/* ---------- Sujeto real ---------- */
+function crearRepositorioLocal(){
+  return {
+    async load(){
+      const a = parse(lsGet(CLAVE)), b = parse(await idbGet(CLAVE));
+      const best = [a, b].filter(Boolean).sort((x, y) => (y.updatedAt||0) - (x.updatedAt||0))[0];
+      if (best){ const txt = JSON.stringify(best); lsSet(CLAVE, txt); idbSet(CLAVE, txt); }
+      return Object.assign(estadoVacio(), best || {});
+    },
+    save(estado){
+      estado.updatedAt = Date.now();
+      const txt = JSON.stringify(estado);
+      const ok = lsSet(CLAVE, txt);
+      idbSet(CLAVE, txt);
+      return ok;
+    },
+    async saveTrash(estado){ const txt = JSON.stringify(estado); lsSet(CLAVE + ":papelera", txt); await idbSet(CLAVE + ":papelera", txt); },
+    async loadTrash(){ return parse(lsGet(CLAVE + ":papelera")) || parse(await idbGet(CLAVE + ":papelera")); },
+    async clearTrash(){ try{ localStorage.removeItem(CLAVE + ":papelera"); } catch(e){} await idbSet(CLAVE + ":papelera", null); },
+    reset(){ const e = estadoVacio(); this.save(e); return e; },
+    replace(estado){ const e = Object.assign(estadoVacio(), estado); this.save(e); return e; }
+  };
+}
+
+/* ---------- Guardia: emite autorizaciones de un solo uso ---------- */
+function crearGuardia(){
+  const emitidos = new Map();
+  return {
+    PALABRA: "BORRAR",
+    emitir(textoEscrito){
+      if (String(textoEscrito).trim().toUpperCase() !== this.PALABRA) return null;
+      const t = Math.random().toString(36).slice(2) + Date.now().toString(36);
+      emitidos.set(t, Date.now() + 60000);
+      return t;
+    },
+    validar(token){
+      const exp = emitidos.get(token);
+      emitidos.delete(token);
+      return !!exp && Date.now() < exp;
+    }
+  };
+}
+
+class AccesoDenegado extends Error {}
+
+/* ---------- Proxy de protección ---------- */
+function crearRepositorioProtegido(){
+  const real = crearRepositorioLocal();
+  const guardia = crearGuardia();
+  return {
+    guardia,
+    load: () => real.load(),
+    save: (e) => real.save(e),
+    loadTrash: () => real.loadTrash(),
+    async reset(token, actual){
+      if (!guardia.validar(token)) throw new AccesoDenegado("Hace falta confirmar el reinicio");
+      await real.saveTrash(actual);
+      return real.reset();
+    },
+    async replace(nuevo, token, actual){
+      if (!guardia.validar(token)) throw new AccesoDenegado("Hace falta confirmar la sustitución");
+      await real.saveTrash(actual);
+      return real.replace(nuevo);
+    },
+    async restoreTrash(actual){
+      if (Object.keys(actual.answers).length > 0) throw new AccesoDenegado("Solo se puede recuperar si no hay respuestas nuevas");
+      const t = await real.loadTrash();
+      if (!t) return null;
+      await real.clearTrash();
+      return real.replace(t);
+    }
+  };
+}
+
+/* =====================================================================
+   APLICACIÓN
+   ===================================================================== */
+const repo = crearRepositorioProtegido();
+let S = estadoVacio();
+const N = PREGUNTAS.length, L = "ABCD";
+const BL = {1:"Bloque 1 · Nutrientes", 2:"Bloque 2 · Grupos de alimentos", 3:"Bloque 3 · Dietoterapia"};
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* Barajado fijo: el mismo orden de opciones en cada carga */
+function semilla(str){ let h = 2166136261; for (const c of str){ h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+function prng(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const ORDEN = {};
+PREGUNTAS.forEach(q => { const r = prng(semilla(q.id + "·v1")), idx = q.o.map((_, i) => i); for (let i = idx.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; } ORDEN[q.id] = idx; });
+
+const respondida = (q) => S.answers[q.id] !== undefined;
+const acierto = (q) => S.answers[q.id] === 0;
+const revelada = (q) => S.graded || (S.mode === "study" && respondida(q));
+function visibles(){ return S.graded && S.onlyKo ? PREGUNTAS.map((q, i) => i).filter(i => !acierto(PREGUNTAS[i])) : PREGUNTAS.map((q, i) => i); }
+
+function guardar(){ if (!repo.save(S)) aviso("No se ha podido guardar en este navegador. Haz una copia de seguridad desde el menú."); }
+
+function pintar(){
+  const q = PREGUNTAS[S.current], rv = revelada(q), sel = S.answers[q.id];
+  const n = Object.keys(S.answers).length;
+  $("prog").textContent = `${n}/${N} respondidas`;
+  $("bar").style.width = (n / N * 100) + "%";
+  $("pos").textContent = `Pregunta ${S.current + 1} de ${N}`;
+  $("blq").textContent = `${BL[q.b]} · ${q.tema}`;
+  $("calc").hidden = !q.calc;
+  $("enun").textContent = q.t;
+  $("opts").innerHTML = ORDEN[q.id].map((oi, k) => {
+    let c = "opt";
+    if (rv){ if (oi === 0) c += " ok"; else if (sel === oi) c += " ko"; }
+    else if (sel === oi) c += " sel";
+    return `<button class="${c}" data-o="${oi}" aria-pressed="${sel === oi}"><span class="l">${L[k]}</span><span>${esc(q.o[oi])}</span></button>`;
+  }).join("");
+  $("opts").classList.toggle("locked", rv);
+  const ex = $("exp");
+  if (rv){
+    const letraOk = L[ORDEN[q.id].indexOf(0)];
+    ex.hidden = false;
+    ex.innerHTML = `<b>${sel === undefined ? "En blanco." : sel === 0 ? "¡Correcto!" : "Incorrecto."}</b> La respuesta correcta es la ${letraOk}. ${esc(q.e)}`;
+    ex.className = "exp " + (sel === 0 ? "good" : "bad");
+  } else ex.hidden = true;
+  const vis = visibles(), p = vis.indexOf(S.current);
+  $("prev").disabled = p <= 0;
+  $("next").textContent = p >= vis.length - 1 ? (S.graded ? "Ver resultado" : "Terminar") : "Siguiente";
+  $("modo").textContent = S.mode === "exam" ? "Modo examen" : "Modo estudio";
+  $("filtro").hidden = !(S.graded && S.onlyKo);
+  pintarIndice();
+}
+
+function pintarIndice(){
+  $("grid").innerHTML = PREGUNTAS.map((q, i) => {
+    let c = "cell";
+    if (respondida(q)) c += " ans";
+    if (revelada(q)) c += acierto(q) ? " good" : (respondida(q) ? " bad" : " blank");
+    if (i === S.current) c += " cur";
+    const a = respondida(q) ? L[ORDEN[q.id].indexOf(S.answers[q.id])] : "·";
+    return `<button class="${c}" data-i="${i}"><span>${i + 1}</span><b>${a}</b></button>`;
+  }).join("");
+}
+
+function ir(delta){
+  const vis = visibles(); let p = vis.indexOf(S.current);
+  if (p < 0) p = 0;
+  const np = p + delta;
+  if (np < 0) return;
+  if (np >= vis.length){ abrirFinal(); return; }
+  S.current = vis[np]; guardar(); pintar(); $("card").scrollTop = 0; window.scrollTo(0, 0);
+}
+
+$("opts").addEventListener("click", (ev) => {
+  const b = ev.target.closest(".opt"); if (!b) return;
+  const q = PREGUNTAS[S.current]; if (revelada(q)) return;
+  const o = +b.dataset.o;
+  if (S.mode === "exam" && S.answers[q.id] === o) delete S.answers[q.id]; else S.answers[q.id] = o;
+  guardar(); pintar();
+  pedirPersistencia();
+});
+$("prev").addEventListener("click", () => ir(-1));
+$("next").addEventListener("click", () => ir(1));
+$("modo").addEventListener("click", () => { if (S.graded) return aviso("El examen ya está corregido."); S.mode = S.mode === "exam" ? "study" : "exam"; guardar(); pintar(); aviso(S.mode === "exam" ? "Modo examen: corriges al final." : "Modo estudio: ves la solución al responder."); });
+$("btnIdx").addEventListener("click", () => abrir("ovIdx"));
+$("grid").addEventListener("click", (ev) => { const c = ev.target.closest(".cell"); if (!c) return; S.current = +c.dataset.i; if (S.onlyKo && !visibles().includes(S.current)) S.onlyKo = false; guardar(); cerrar(); pintar(); });
+$("filtro").addEventListener("click", () => { S.onlyKo = false; guardar(); pintar(); });
+
+/* ---------- Terminar / corregir ---------- */
+function abrirFinal(){
+  if (!S.graded){
+    const blancos = N - Object.keys(S.answers).length;
+    $("finTxt").textContent = blancos ? `Te quedan ${blancos} preguntas en blanco. Si corriges ahora, ya no podrás cambiar las respuestas.` : "Has respondido todas las preguntas. Al corregir, ya no podrás cambiar las respuestas.";
+    abrir("ovFin");
+  } else mostrarResultado();
+}
+$("corregir").addEventListener("click", () => { S.graded = true; S.onlyKo = false; guardar(); cerrar(); mostrarResultado(); pintar(); });
+function mostrarResultado(){
+  let ok = 0, ko = 0; PREGUNTAS.forEach(q => { if (!respondida(q)) return; acierto(q) ? ok++ : ko++; });
+  const bl = N - ok - ko, f = (v) => v.toFixed(2).replace(".", ","), raw = ok / N * 10, pen = Math.max(0, (ok - ko / 3) / N * 10);
+  $("resNota").textContent = f(raw);
+  $("resNums").innerHTML = [[ok, "aciertos"], [ko, "fallos"], [bl, "en blanco"], [f(pen), "nota con penalización (−1/3)"]].map(([v, l]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+  $("resBl").innerHTML = [1, 2, 3].map(b => { const qs = PREGUNTAS.filter(q => q.b === b), c = qs.filter(acierto).length; return `<div class="r"><span>${BL[b]}</span><i><u style="width:${c / qs.length * 100}%"></u></i><span>${c}/${qs.length}</span></div>`; }).join("");
+  abrir("ovRes");
+}
+$("verKo").addEventListener("click", () => { const v = PREGUNTAS.map((q, i) => i).filter(i => !acierto(PREGUNTAS[i])); if (!v.length){ cerrar(); return aviso("¡No hay fallos!"); } S.onlyKo = true; S.current = v[0]; guardar(); cerrar(); pintar(); });
+$("verTodo").addEventListener("click", () => { S.onlyKo = false; S.current = 0; guardar(); cerrar(); pintar(); });
+$("btnRes").addEventListener("click", () => { cerrar(); abrirFinal(); });
+
+/* ---------- Copia de seguridad ---------- */
+function codigo(){ return btoa(unescape(encodeURIComponent(JSON.stringify({ answers:S.answers, mode:S.mode, graded:S.graded, current:S.current })))); }
+$("btnCopia").addEventListener("click", () => { $("codigo").value = codigo(); cerrar(); abrir("ovCopia"); });
+$("copiar").addEventListener("click", async () => {
+  const t = $("codigo"); t.select(); t.setSelectionRange(0, t.value.length);
+  try { await navigator.clipboard.writeText(t.value); aviso("Código copiado. Guárdalo en Notas."); }
+  catch(e){ try { document.execCommand("copy"); aviso("Código copiado. Guárdalo en Notas."); } catch(_){ aviso("Mantén pulsado el texto y elige Copiar."); } }
+});
+$("importar").addEventListener("click", () => {
+  let o; try { o = JSON.parse(decodeURIComponent(escape(atob($("codigoIn").value.trim())))); } catch(e){ o = null; }
+  if (!o || typeof o.answers !== "object"){ return aviso("El código no es válido."); }
+  const limpio = {}; Object.entries(o.answers).forEach(([k, v]) => { if (PREGUNTAS.some(q => q.id === k) && Number.isInteger(v) && v >= 0 && v < 4) limpio[k] = v; });
+  pedirConfirmacion({
+    titulo: "Restaurar una copia",
+    texto: `Se sustituirán tus ${Object.keys(S.answers).length} respuestas actuales por las ${Object.keys(limpio).length} de la copia.`,
+    accion: async (token) => { S = await repo.replace({ answers:limpio, mode:o.mode === "study" ? "study" : "exam", graded:!!o.graded, current:Math.min(N - 1, Math.max(0, o.current | 0)) }, token, S); pintar(); aviso("Copia restaurada."); }
+  });
+});
+
+/* ---------- Reinicio protegido ---------- */
+$("btnReset").addEventListener("click", () => {
+  const n = Object.keys(S.answers).length;
+  pedirConfirmacion({
+    titulo: "Reiniciar el test",
+    texto: n ? `Se borrarán tus ${n} respuestas${S.graded ? " y la corrección" : ""}. Guardaremos una copia por si te equivocas.` : "No tienes respuestas guardadas.",
+    accion: async (token) => { S = await repo.reset(token, S); pintar(); aviso("Test reiniciado.", "Deshacer", deshacer); }
+  });
+});
+async function deshacer(){
+  try { const r = await repo.restoreTrash(S); if (r){ S = r; pintar(); aviso("Respuestas recuperadas."); } else aviso("No hay nada que recuperar."); }
+  catch(e){ aviso(e.message); }
+}
+$("btnRecup").addEventListener("click", () => { cerrar(); deshacer(); });
+
+let accionPendiente = null;
+function pedirConfirmacion({ titulo, texto, accion }){
+  accionPendiente = accion;
+  $("cfTit").textContent = titulo; $("cfTxt").textContent = texto;
+  $("cfPal").textContent = repo.guardia.PALABRA;
+  $("cfIn").value = ""; $("cfOk").disabled = true;
+  cerrar(); abrir("ovConf"); setTimeout(() => $("cfIn").focus(), 50);
+}
+$("cfIn").addEventListener("input", () => { $("cfOk").disabled = $("cfIn").value.trim().toUpperCase() !== repo.guardia.PALABRA; });
+$("cfOk").addEventListener("click", async () => {
+  const token = repo.guardia.emitir($("cfIn").value);
+  try { await accionPendiente(token); cerrar(); }
+  catch(e){ aviso(e instanceof AccesoDenegado ? e.message : "No se ha podido completar."); }
+  accionPendiente = null;
+});
+
+/* ---------- Capas (índice, menú, diálogos) ---------- */
+function abrir(id){ document.querySelectorAll(".ov").forEach(o => o.hidden = o.id !== id); $(id).hidden = false; }
+function cerrar(){ document.querySelectorAll(".ov").forEach(o => o.hidden = true); }
+document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", cerrar));
+document.querySelectorAll(".ov").forEach(o => o.addEventListener("click", (e) => { if (e.target === o) cerrar(); }));
+$("btnMenu").addEventListener("click", async () => {
+  const t = await repo.loadTrash();
+  $("btnRecup").hidden = !(t && Object.keys(t.answers).length && !Object.keys(S.answers).length);
+  $("btnRes").hidden = !S.graded;
+  abrir("ovMenu");
+});
+
+/* ---------- Pantalla completa ---------- */
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const standalone = () => window.matchMedia("(display-mode: standalone)").matches || window.matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true;
+$("btnFs").addEventListener("click", () => {
+  const d = document.documentElement;
+  try {
+    if (fsEl()){ (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    const f = d.requestFullscreen || d.webkitRequestFullscreen;
+    if (!f) throw 0;
+    const r = f.call(d);
+    if (r && r.catch) r.catch(() => abrir("ovFs"));
+  } catch(e){ abrir("ovFs"); }
+});
+function estadoFs(){ $("btnFs").textContent = fsEl() ? "Salir de pantalla completa" : "Pantalla completa"; $("btnFs").hidden = standalone(); }
+document.addEventListener("fullscreenchange", estadoFs);
+document.addEventListener("webkitfullscreenchange", estadoFs);
+
+/* ---------- Gestos y teclado ---------- */
+let tx = 0, ty = 0;
+$("card").addEventListener("touchstart", (e) => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive:true });
+$("card").addEventListener("touchend", (e) => { const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; if (Math.abs(dx) > 70 && Math.abs(dy) < 50) ir(dx < 0 ? 1 : -1); }, { passive:true });
+document.addEventListener("keydown", (e) => { if (!document.querySelectorAll(".ov:not([hidden])").length){ if (e.key === "ArrowRight") ir(1); if (e.key === "ArrowLeft") ir(-1); } else if (e.key === "Escape") cerrar(); });
+
+/* ---------- Avisos ---------- */
+let tAviso;
+function aviso(txt, btn, fn){
+  const a = $("aviso"); a.innerHTML = esc(txt) + (btn ? ` <button id="avBtn">${esc(btn)}</button>` : "");
+  a.hidden = false; clearTimeout(tAviso); tAviso = setTimeout(() => a.hidden = true, btn ? 8000 : 3000);
+  if (btn) $("avBtn").addEventListener("click", () => { a.hidden = true; fn(); });
+}
+
+/* ---------- Almacenamiento persistente ---------- */
+let pedido = false;
+function pedirPersistencia(){ if (pedido) return; pedido = true; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch(e){} }
+window.addEventListener("pagehide", guardar);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") guardar(); });
+
+/* ---------- Arranque ---------- */
+(async () => {
+  S = await repo.load();
+  if (!(S.current >= 0 && S.current < N)) S.current = 0;
+  estadoFs(); pintar();
+  document.body.classList.add("ready");
+})();
+
+</script>
+</body>
+</html>
